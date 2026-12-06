@@ -109,8 +109,7 @@ inline bool geometry_from_gguf(const strata::GgufFile& meta, ModelGeometry& g, i
 /// The first geometry field that differs from the shapes this engine's kernels are built for (ModelGeometry's
 /// defaults, Flash-Next's), as "<what> is <got>, this engine's kernels are built for <want>"; empty when none.
 /// n_expert and top-k are run-time sizes (the Coder ships 256 experts) and n_vocab is the embedding's business.
-inline std::string compiled_geometry_mismatch(const ModelGeometry& g) {
-    const ModelGeometry& c = kCompiledGeometry;
+inline std::string compiled_geometry_mismatch(const ModelGeometry& g, const ModelGeometry& c) {
     if (g.family != c.family)
         return std::string("the model is ") + strata::model_family_title(g.family) + ", this engine's kernels are built "
                "for " + strata::model_family_title(c.family);
@@ -157,6 +156,24 @@ inline std::string compiled_geometry_mismatch(const ModelGeometry& g) {
         }
     }
     return {};
+}
+
+/// The load-time gate as the engine calls it: one geometry, compared against this build's compiled shape.
+/// A multi-shape build (cmake -DSTRATA_GEOMETRY=all, geometries/all.hpp) compares against EACH shape it
+/// compiled kernels for and accepts a file that equals any one of them - the same field-for-field
+/// comparison, the same message.  A single-shape build is the comparison it always made.
+inline std::string compiled_geometry_mismatch(const ModelGeometry& g) {
+#ifdef STRATA_GEOMETRY_MULTI
+    const ModelGeometry shapes[] = {ModelGeometry{}, kCompiledGeometry};   // flash_next, q4_lite
+    std::string last;
+    for (const ModelGeometry& c : shapes) {
+        last = compiled_geometry_mismatch(g, c);
+        if (last.empty()) return {};
+    }
+    return last + " (this build compiles the flash_next and q4_lite shapes)";
+#else
+    return compiled_geometry_mismatch(g, kCompiledGeometry);
+#endif
 }
 
 enum class LayerKind { Gdn, Attention, Mtp };

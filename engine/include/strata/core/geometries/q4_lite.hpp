@@ -4,7 +4,13 @@
 
 namespace strata::core {
 
+// A multi-shape build (cmake -DSTRATA_GEOMETRY=all, geometries/multi_shape.hpp) compiles this shape's
+// kernels too and answers under the name "all"; the single-shape build keeps its own name.
+#ifdef STRATA_GEOMETRY_MULTI
+inline constexpr const char* kGeometryName = "all";
+#else
 inline constexpr const char* kGeometryName = "q4_lite";
+#endif
 inline constexpr ModelGeometry kCompiledGeometry = [] {
     ModelGeometry g;
     g.n_embd = 2048;
