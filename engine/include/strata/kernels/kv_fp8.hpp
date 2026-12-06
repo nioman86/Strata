@@ -16,6 +16,10 @@
 #include <cstdint>
 #include <cstring>
 
+#if defined(__HIPCC__) && !defined(__forceinline__)
+#include <hip/hip_runtime.h>   // CUDA preincludes cuda_runtime.h in every TU; HIP does not, and __host__ / __device__ / __forceinline__ come from it
+#endif
+
 #if defined(__HIPCC__)
 #define STRATA_KVF8_MEMCPY __builtin_memcpy   // clang HIP with the MSVC STL (Windows): std::memcpy is host-only inside a __host__ __device__ function
 #else
