@@ -68,7 +68,16 @@ inline const char* model_family_title(ModelFamily f) {
 }
 
 /// Qwen3.6 and hy4-flash use separate engines from Flash-Next.
-inline bool model_family_runs(ModelFamily f) { return f == ModelFamily::Qwen4Exp; }
+/// Opt-in (CMake STRATA_RUN_INKLING, engine/CMakeLists.txt): the multi-shape fork opens the gate for
+/// Inkling-2-Mini's looped MoE family, so one build can be pointed at an Inkling file.  OFF by default -
+/// the upstream refusal below stays byte-for-byte the shipped behaviour.
+inline bool model_family_runs(ModelFamily f) {
+#if defined(STRATA_RUN_INKLING)
+    return f == ModelFamily::Qwen4Exp || f == ModelFamily::Inkling2Loop;
+#else
+    return f == ModelFamily::Qwen4Exp;
+#endif
+}
 
 /// The refusal for a recognised family the engine does not run (empty when it runs it).
 inline std::string model_family_not_supported(ModelFamily f) {

@@ -3845,6 +3845,39 @@ int main(int argc, char** argv) {
             std::printf("%s\n", strata::core::kGeometryName);
             return 0;
         }
+        // `strata --runs <gguf>` (the fork's shape router, gfx906-inkling-qwen4): answer, before any GPU is
+        // touched, what this BUILD does with this model file - the family it is, the shape the file declares,
+        // the shape this binary is compiled for, and yes/no.  The launch layer routes a model to the engine of
+        // its shape with this answer: an engine compiled for one geometry refuses a file of another at load
+        // (core::compiled_geometry_mismatch), so the router asks each engine candidate in turn.
+        if (std::strcmp(argv[i], "--runs") == 0) {
+            if (i + 1 >= argc) { std::fprintf(stderr, "--runs wants a GGUF path\n"); return 2; }
+            try {
+                strata::GgufFile probe_gguf(argv[i + 1]);   // the metadata shard
+                strata::core::ModelGeometry g;
+                int64_t K = 0;
+                std::string gerr;
+                if (!strata::core::geometry_from_gguf(probe_gguf, g, K, gerr)) {
+                    std::printf("runs: no\nreason: %s\n", gerr.c_str());
+                    return 3;
+                }
+                std::printf("family: %s\nfile_shape: n_embd %lld n_layers %lld n_vocab %lld experts %lld top_k %lld\n",
+                            strata::model_family_arch(g.family), (long long) g.n_embd, (long long) g.n_layers,
+                            (long long) g.n_vocab, (long long) g.n_expert, (long long) K);
+                std::printf("compiled_shape: %s\n", strata::core::kGeometryName);
+                if (!strata::model_family_runs(g.family)) {
+                    std::printf("runs: no\nreason: %s\n", strata::model_family_not_supported(g.family).c_str());
+                    return 3;
+                }
+                const std::string mismatch = strata::core::compiled_geometry_mismatch(g);
+                if (!mismatch.empty()) { std::printf("runs: no\nreason: %s\n", mismatch.c_str()); return 3; }
+                std::printf("runs: yes\n");
+                return 0;
+            } catch (const std::exception& e) {
+                std::printf("runs: no\nreason: %s\n", e.what());
+                return 3;
+            }
+        }
         // `strata --expert-support GU,D,N_EMBD,N_FF` (#6059): whether this BUILD has GPU expert kernels for experts of these ggml types
         // (gate/up, down) and sizes - "supported" (exit 0) or "unsupported" (exit 3); a malformed value exits 2.  Answered here, before any
         // GPU is touched (prime_hw_queues below asks the runtime for its devices): it says what the engine was compiled for, not whether a

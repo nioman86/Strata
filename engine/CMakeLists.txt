@@ -1068,6 +1068,14 @@ endif()
 # ---- strata-inkling: standalone Inkling-2-Mini (.strata v1.1) shape-engine binary (CMake component `inkling2`) ----
 option(STRATA_BUILD_INKLING "Build strata-inkling: Inkling-2-Mini (.strata v1.1) looped MoE engine (alias of STRATA_BUILD_INKLING2)" ON)
 option(STRATA_BUILD_INKLING2 "Build strata-inkling: Inkling-2-Mini (.strata v1.1) looped MoE engine + Vision + 1..64 continuous batching" ON)
+# Opt-in: the main engine accepts the Inkling-2-Mini family (artifact/model_family.hpp model_family_runs).
+# OFF (the default) keeps the refusal for Inkling files exactly as upstream ships it.  ON is the fork's
+# multi-shape lane: the family gate opens, and the looped MoE path runs on the kernels this build carries -
+# it is a gate, not a support promise: `strata --runs <file>` answers what a build does with a file.
+option(STRATA_RUN_INKLING "The main engine also accepts the Inkling-2-Mini family (Inkling2Loop) - opt-in, default OFF" OFF)
+if(STRATA_RUN_INKLING)
+  add_compile_definitions(STRATA_RUN_INKLING=1)
+endif()
 if((STRATA_BUILD_INKLING AND STRATA_BUILD_INKLING2) AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/inkling2/CMakeLists.txt")
   add_subdirectory(src/inkling2)
 endif()
