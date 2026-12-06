@@ -134,6 +134,11 @@ Results (2026-12-06): `B906_RC=0`, `BQ4_RC=0`, `BINK_RC=0` — the gfx906 HIP la
 Flash-Next engine, the q4_lite engine, and the Inkling program (`strata-inkling`).  Engine reports
 `strata 0.1.75.0`, geometry `flash_next`, families `qwen4exp`.
 
+The multi-shape build (`-DSTRATA_GEOMETRY=all -DSTRATA_RUN_INKLING=ON`, target `strata strata-inkling`,
+build dir `/build/all`) was still compiling when this report was written — a 13-minute gfx906 compile
+is normal for these engines.  Its `--runs` answers for the three files are appended to this report
+when it lands.
+
 ## 5. Walls not closed, and what it would take
 1. **True single-binary multi-geometry** (one program, all shapes, kernels instantiated at run time):
    not closed.  It needs the kernel bodies instantiated per shape (the templated fused kernels plus
