@@ -189,7 +189,29 @@ project across the 44 shape-coupled files, not a configure flag.
   completion, read decode tok/s; then A/B the #5033 switch set against the same binary with
   the switches off.
 - **No Flash-Next A/B number** for the same reason (same cards).
-- **Qwen4 has no Strata pack yet** — `tools/iq_pack.py` run for the Qwen4 shape is the next
-  prerequisite; the Flash-Next pack is layout-incompatible (measured above).
+- **Qwen4's serving chain is built (CPU side), measured step by step.** The published file is
+  llama.cpp's merged-tensor layout, so the trunk view comes first, then the pack:
+
+  ```
+  $ python3 tools/qwen4_split_gguf.py --gguf …-00001-of-00002.gguf --out /build/q4/trunk40.gguf
+  wrote /build/q4/trunk40.gguf: 1021 tensors, trunk 40 (+1 MTP left out), 320 splits   (16.7 GB)
+  $ python3 tools/iq_pack.py --gguf /build/q4/trunk40.gguf --out /build/q4/pack --compat-bf16
+  index.txt: 901 tensors, 252 served natively, 0 in extra.bin, arena 0.75 GiB
+  conversions.json: 382 tensors converted to the engine's form (80 exact, 302 rounded; max |err| 0.0155)
+  compat-bf16: 302 tensors, 0.65 GiB; expert and PLE table bytes unchanged
+  ```
+
+  (without `--compat-bf16` the tool refuses: `blk.0.ssm_alpha.weight is Q8_0, but the engine
+  requires BF16`; the native IQ pack path also needs `--spec T`, T ≥ 2 — measured:
+  `it needs --native SHARD1, --spec T (T >= 2) and --prefill CHUNK`).
+  On the HIP build the dense projections go to the card, and the cards are full with the live
+  brain: `native dense upload blk.14.attn_gate.weight: out of memory`.
+- **The Tower CPU's limit is named, not guessed:** `CPU expert kernels: AVX-2` — the AVX-512
+  Q2_0 pack's CPU kernel needs AVX512-VNNI/VBMI; the IQ pack (it carries `native_experts.txt`)
+  runs on AVX2.  A CPU-only engine build is not a path: configure with
+  `-DSTRATA_CUDA=OFF -DSTRATA_HIP=OFF` writes the tree (CMAKE_RC=0) but has no `strata`
+  target (`ninja: error: unknown target 'strata'`; the targets there are the engine libraries
+  and llama.cpp's ggml-cpu) — `add_executable(strata …)` lives in the GPU-guarded region of
+  `engine/CMakeLists.txt`.  Qwen4 decode measurement therefore needs a card window.
 - **Inkling 2 Mini: not runnable on gfx906** (section 4).
 - **One binary serving all three: not built** (section 3/6).
