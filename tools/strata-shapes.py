@@ -95,7 +95,7 @@ def _first_int(v):
 # (n_embd, n_layers, n_head, n_head_kv, head_dim, n_ff, hc, hc_lr, ssm_v_heads, n_expert, n_expert_used, n_mtp)
 SHAPES = {
     "flash_next": dict(n_embd=2560, n_layers=48, n_head=24, n_head_kv=2, head_dim=256, n_ff=640,
-                       hc=4, hc_lr=320, ssm_v_heads=64, n_expert=512, n_expert_used=10, n_mtp=0),
+                       hc=4, hc_lr=320, ssm_v_heads=48, n_expert=512, n_expert_used=10, n_mtp=0),
     "q4_lite":    dict(n_embd=2048, n_layers=40, n_head=16, n_head_kv=2, head_dim=256, n_ff=512,
                        hc=4, hc_lr=256, ssm_v_heads=32, n_expert=256, n_expert_used=8, n_mtp=1),
     "q4_mid":     dict(n_embd=3072, n_layers=48, n_head=32, n_head_kv=2, head_dim=256, n_ff=1024,
