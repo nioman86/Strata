@@ -84,6 +84,22 @@ not silently take them") I did not take them.  What I verified without a GPU, on
 
 Decode tok/s per model: **not measured** (needs a GPU window).  No number is invented here.
 
+**Shape classification of the three real files** (`tools/strata-shapes.py classify`, same keys
+`core::geometry_from_gguf` reads, run in a CPU-only container):
+
+| file | classified shape |
+|------|------------------|
+| `Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf` | `flash_next` |
+| `Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf` (in `llm-models/maya/qwen4-35b/UD-IQ3_XXS/`) | `q4_lite` |
+| `Inkling-2-Mini-UD-Q4_K_XL.gguf` | **none** — "no compiled shape matches inkling2_loop `{n_embd 2304, n_layers 24, n_head 24/8, head_dim 128, n_expert 128, n_expert_used 8, n_ff 1152, hc 0, hc_lr 0, ssm_v_heads 0, n_mtp 0}`" |
+
+That last line is the sharpest finding on wall 2: **there is no geometry header for Inkling**
+(`engine/include/strata/core/geometries/` holds flash_next, q4_lite, q4_mid, q4_big, q4_deep, plus
+this fork's all.hpp).  Inkling-2-Mini's shape exists only in the Inkling program's own layout code, so
+the main `strata` engine cannot host it under any `-DSTRATA_GEOMETRY` value — enabling the family in
+`model_family_runs()` is necessary but not sufficient.  Inkling runs as `strata-inkling`, which this
+fork now compiles on gfx906 HIP.
+
 ## 3. #5033 reproduction
 
 - `strings` on the built gfx906 binary `/build/906/strata`: every switch from the brief is present
@@ -119,7 +135,6 @@ Flash-Next engine, the q4_lite engine, and the Inkling program (`strata-inkling`
 `strata 0.1.75.0`, geometry `flash_next`, families `qwen4exp`.
 
 ## 5. Walls not closed, and what it would take
-
 1. **True single-binary multi-geometry** (one program, all shapes, kernels instantiated at run time):
    not closed.  It needs the kernel bodies instantiated per shape (the templated fused kernels plus
    the CUDA-as-HIP kernels that `static_assert` their dimensions) — a kernel-instantiation registry,
