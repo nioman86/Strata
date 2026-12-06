@@ -2108,7 +2108,10 @@ struct IqGridWords {
 // each verify column added three per lane and chunk; the same values, so bitwise the same sums
 template<int TY, int NC, bool STAGE_GRID = kStageIqGrid<TY>, bool EXACT_N = false, bool XL = false, bool R2 = false>
 __global__ void __launch_bounds__(512) mmvq_multi_kernel(const uint8_t* __restrict__ w, size_t row_bytes,
-                                                         const block_q8_1* __restrict__ x, float* __restrict__ y,
+                                                         // #5033's name for the activations: the XL block below stages them into shared
+                                                         // memory and shadows them with a local `x`, so the parameter cannot be `x` itself
+                                                         // (its own initializer would name the local, not the parameter).
+                                                         const block_q8_1* __restrict__ xg, float* __restrict__ y,
                                                          int n_in, int n_out, int ncols) {
     STRATA_SHARED_ALIGN16_U32(s_grid_buf, IqGridWords<TY, STAGE_GRID>::value);
     extern __shared__ int4 s_x4[];
